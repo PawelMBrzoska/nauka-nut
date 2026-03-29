@@ -1,0 +1,19 @@
+{
+  "name": "Nauka Nut",
+  "short_name": "Nuty",
+  "description": "Nauka czytania nut w kluczu wiolinowym",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5eedc",
+  "theme_color": "#f5eedc",
+  "orientation": "portrait",
+  "lang": "pl",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Nauka Nut">
+<meta name="theme-color" content="#f5eedc">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Nauka Nut</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1209;
+    --parchment: #f5eedc;
+    --gold: #c9973a;
+    --correct: #2d6a2d;
+    --wrong: #8b1a1a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--parchment);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Crimson Pro', serif;
+    color: var(--ink);
+    padding: 20px;
+  }
+
+  .header { text-align: center; margin-bottom: 24px; }
+
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+
+  .header h1 span { color: var(--gold); }
+
+  .subtitle {
+    font-size: 1.05rem;
+    font-style: italic;
+    color: #6b5533;
+    margin-top: 6px;
+    letter-spacing: 0.06em;
+  }
+
+  /* ── PRZEŁĄCZNIK TRYBU ── */
+  .mode-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    border: 1.5px solid #c9b07a;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 22px;
+    box-shadow: 0 2px 6px rgba(80,50,10,0.08);
+  }
+
+  .mode-btn {
+    padding: 9px 22px;
+    font-family: 'Playfair Display', serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    border: none;
+    background: #fdfaf2;
+    color: #9a7d45;
+    transition: background 0.18s, color 0.18s;
+  }
+
+  .mode-btn.active {
+    background: var(--gold);
+    color: #fff;
+  }
+
+  .mode-btn:first-child { border-right: 1.5px solid #c9b07a; }
+
+  /* ── WYNIK ── */
+  .score-bar {
+    display: flex;
+    gap: 28px;
+    margin-bottom: 22px;
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    letter-spacing: 0.08em;
+    color: #6b5533;
+  }
+
+  .score-bar .val {
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 1.2rem;
+  }
+
+  /* ── KARTA ── */
+  .card {
+    background: #fdfaf2;
+    border: 1.5px solid #d4b97a;
+    border-radius: 4px;
+    box-shadow: 4px 6px 24px rgba(80,50,10,0.13), 0 1px 0 rgba(255,255,255,0.7) inset;
+    padding: 28px 32px 24px;
+    width: min(540px, 100%);
+    position: relative;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+
+  /* ── PIĘCIOLINIA ── */
+  .staff-container {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+
+  .staff-svg {
+    width: 100%;
+    max-width: 440px;
+    height: auto;
+    overflow: visible;
+  }
+
+  /* ── PRZYCISKI ODPOWIEDZI ── */
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .choice-btn {
+    background: #fdfaf2;
+    border: 1.5px solid #c9b07a;
+    border-radius: 3px;
+    padding: 13px 6px;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s, box-shadow 0.15s;
+    box-shadow: 0 2px 4px rgba(80,50,10,0.07);
+    user-select: none;
+  }
+
+  .choice-btn:hover:not(:disabled) {
+    background: #f0e5c8;
+    border-color: var(--gold);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(80,50,10,0.13);
+  }
+
+  .choice-btn:active:not(:disabled) { transform: translateY(0); }
+
+  .choice-btn.correct {
+    background: #d4edda;
+    border-color: var(--correct);
+    color: var(--correct);
+    animation: pulse-correct 0.4s ease;
+  }
+
+  .choice-btn.wrong {
+    background: #f8d7da;
+    border-color: var(--wrong);
+    color: var(--wrong);
+    animation: shake 0.4s ease;
+  }
+
+  .choice-btn:disabled { cursor: default; }
+
+  @keyframes pulse-correct {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.07); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%     { transform: translateX(-5px); }
+    40%     { transform: translateX(5px); }
+    60%     { transform: translateX(-5px); }
+    80%     { transform: translateX(5px); }
+  }
+
+  /* ── FEEDBACK ── */
+  .feedback {
+    text-align: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.05rem;
+    min-height: 26px;
+    letter-spacing: 0.05em;
+  }
+
+  .feedback.correct { color: var(--correct); }
+  .feedback.wrong   { color: var(--wrong); }
+
+  .ornament {
+    text-align: center;
+    color: var(--gold);
+    font-size: 1.1rem;
+    margin-top: 10px;
+    opacity: 0.6;
+    letter-spacing: 0.3em;
+  }
+
+  .note-appear {
+    animation: noteIn 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  @keyframes noteIn {
+    from { opacity: 0; transform: scale(0.5) translateY(-8px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Nauka <span>Nut</span></h1>
+  <p class="subtitle">Klucz wiolinowy · C-dur · e – d⁴</p>
+</div>
+
+<!-- Przełącznik trybu -->
+<div class="mode-toggle">
+  <button class="mode-btn active" id="btn-litery" onclick="setMode('litery')">Literowo</button>
+  <button class="mode-btn" id="btn-solmizacja" onclick="setMode('solmizacja')">Solmizacja</button>
+</div>
+
+<div class="score-bar">
+  <span>Poprawne: <span class="val" id="correct-count">0</span></span>
+  <span>Błędy: <span class="val" id="wrong-count">0</span></span>
+  <span>Seria: <span class="val" id="streak">0</span>🔥</span>
+</div>
+
+<div class="card">
+  <div class="staff-container">
+    <!-- viewBox: 440 x 180, linie pięciolinii y=60,70,80,90,100 -->
+    <svg class="staff-svg" id="staff-svg" viewBox="0 0 440 180" xmlns="http://www.w3.org/2000/svg">
+    </svg>
+  </div>
+
+  <div class="choices" id="choices"></div>
+  <div class="feedback" id="feedback"></div>
+  <div class="ornament">✦ ✦ ✦</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// SŁOWNIK NUT — skopiowany wprost z pliku dostarczonego przez użytkownika
+// Pięciolinia: linia 1 (dół)=y=100, linia 5 (góra)=y=60
+// name = litera dźwięku (bez oktawy), używana do porównania odpowiedzi
+// sol  = solmizacja dźwięku
+// y    = pozycja środka nuty w SVG
+// ═══════════════════════════════════════════════════════════════════
+
+const NOTES = [
+  { name: 'e', sol: 'mi',  y: 135 },
+  { name: 'f', sol: 'fa',  y: 130 },
+  { name: 'g', sol: 'sol', y: 125 },
+  { name: 'a', sol: 'la',  y: 120 },
+  { name: 'h', sol: 'si',  y: 115 },
+  { name: 'c', sol: 'do',  y: 110 },
+  { name: 'd', sol: 're',  y: 105 },
+  { name: 'e', sol: 'mi',  y: 100 },
+  { name: 'f', sol: 'fa',  y: 95  },
+  { name: 'g', sol: 'sol', y: 90  },
+  { name: 'a', sol: 'la',  y: 85  },
+  { name: 'h', sol: 'si',  y: 80  },
+  { name: 'c', sol: 'do',  y: 75  },
+  { name: 'd', sol: 're',  y: 70  },
+  { name: 'e', sol: 'mi',  y: 65  },
+  { name: 'f', sol: 'fa',  y: 60  },
+  { name: 'g', sol: 'sol', y: 55  },
+  { name: 'a', sol: 'la',  y: 50  },
+  { name: 'h', sol: 'si',  y: 45  },
+  { name: 'c', sol: 'do',  y: 40  },
+  { name: 'd', sol: 're',  y: 35  },
+  { name: 'e', sol: 'mi',  y: 30  },
+  { name: 'f', sol: 'fa',  y: 25  },
+  { name: 'g', sol: 'sol', y: 20  },
+  { name: 'a', sol: 'la',  y: 15  },
+  { name: 'h', sol: 'si',  y: 10  },
+  { name: 'c', sol: 'do',  y: 5   },
+  { name: 'd', sol: 're',  y: 0   },
+];
+
+// Pięciolinia: linie co 10px od y=60 (linia 5) do y=100 (linia 1)
+const STAFF_TOP = 60;
+const STAFF_BTM = 100;
+const STAFF_MID = 80; // linia 3 — granica kierunku laski
+
+// ═══════════════════════════════════════════════════════════════════
+// TRYB GRY
+// ═══════════════════════════════════════════════════════════════════
+// 'litery'     → przyciski: c d e f g a h   (porównanie po note.name)
+// 'solmizacja' → przyciski: do re mi fa sol la si (porównanie po note.sol)
+
+let mode = 'litery';
+
+const NOTE_NAMES_LITERY    = ['c','d','e','f','g','a','h'];
+const NOTE_NAMES_SOLMIZACJA = ['do','re','mi','fa','sol','la','si'];
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-litery').classList.toggle('active', m === 'litery');
+  document.getElementById('btn-solmizacja').classList.toggle('active', m === 'solmizacja');
+  // Reset statystyk przy zmianie trybu
+  correctCount = 0; wrongCount = 0; streak = 0;
+  document.getElementById('correct-count').textContent = 0;
+  document.getElementById('wrong-count').textContent = 0;
+  document.getElementById('streak').textContent = 0;
+  nextRound();
+}
+
+// Zwraca wartość klucza dla bieżącego trybu
+function noteKey(note) {
+  return mode === 'litery' ? note.name : note.sol;
+}
+
+// Zwraca pulę wszystkich możliwych odpowiedzi
+function allOptions() {
+  return mode === 'litery' ? NOTE_NAMES_LITERY : NOTE_NAMES_SOLMIZACJA;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// LINIE POMOCNICZE
+// ═══════════════════════════════════════════════════════════════════
+function getLedgerLines(noteY) {
+  const lines = [];
+  if (noteY > STAFF_BTM) {
+    for (let ly = STAFF_BTM + 10; ly <= noteY; ly += 10) lines.push(ly);
+  } else if (noteY < STAFF_TOP) {
+    for (let ly = STAFF_TOP - 10; ly >= noteY; ly -= 10) lines.push(ly);
+  }
+  return lines;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// RYSOWANIE SVG
+// ═══════════════════════════════════════════════════════════════════
+const NS = 'http://www.w3.org/2000/svg';
+const INK = '#1a1209';
+const STAFF_X1 = 80;
+const STAFF_X2 = 410;
+const NOTE_X   = 250;
+
+function mkElem(tag, attrs) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
+function drawStaff(note) {
+  const svg = document.getElementById('staff-svg');
+  svg.innerHTML = '';
+
+  // 5 linii pięciolinii (y=60..100 co 10)
+  for (let i = 0; i < 5; i++) {
+    svg.appendChild(mkElem('line', {
+      x1: STAFF_X1, x2: STAFF_X2,
+      y1: STAFF_TOP + i * 10, y2: STAFF_TOP + i * 10,
+      stroke: INK, 'stroke-width': 1.3, 'stroke-linecap': 'round'
+    }));
+  }
+
+  // Klucz wiolinowy
+  drawTrebleClef(svg);
+
+  // Linie pomocnicze
+  getLedgerLines(note.y).forEach(ly => {
+    svg.appendChild(mkElem('line', {
+      x1: NOTE_X - 18, x2: NOTE_X + 18,
+      y1: ly, y2: ly,
+      stroke: INK, 'stroke-width': 1.7, 'stroke-linecap': 'round'
+    }));
+  });
+
+  // Nuta
+  const g = mkElem('g', { class: 'note-appear' });
+
+  g.appendChild(mkElem('ellipse', {
+    cx: NOTE_X, cy: note.y,
+    rx: 10, ry: 7,
+    fill: INK,
+    transform: `rotate(-15, ${NOTE_X}, ${note.y})`
+  }));
+
+  // Laska: poniżej/na linii środkowej → w górę (prawa strona), powyżej → w dół (lewa)
+  const stemUp = note.y >= STAFF_MID;
+  const sx = stemUp ? NOTE_X + 10 : NOTE_X - 10;
+  g.appendChild(mkElem('line', {
+    x1: sx, y1: note.y,
+    x2: sx, y2: stemUp ? note.y - 35 : note.y + 35,
+    stroke: INK, 'stroke-width': 1.5, 'stroke-linecap': 'round'
+  }));
+
+  svg.appendChild(g);
+}
+
+function drawTrebleClef(svg) {
+  const g = mkElem('g', {});
+
+  // Pionowa linia
+  g.appendChild(mkElem('line', {
+    x1: 55, y1: 22, x2: 55, y2: 116,
+    stroke: INK, 'stroke-width': 2.3, 'stroke-linecap': 'round'
+  }));
+
+  // Pętla (owija linię 2, y=90 — linia G w kluczu wiolinowym)
+  g.appendChild(mkElem('path', {
+    d: 'M 55 44 C 76 34, 80 56, 64 66 C 48 76, 44 94, 58 100 C 72 106, 76 90, 58 84',
+    fill: 'none', stroke: INK, 'stroke-width': 2.3, 'stroke-linecap': 'round'
+  }));
+
+  // Ogon dolny
+  g.appendChild(mkElem('path', {
+    d: 'M 55 116 C 40 117, 36 105, 46 101',
+    fill: 'none', stroke: INK, 'stroke-width': 2, 'stroke-linecap': 'round'
+  }));
+
+  svg.appendChild(g);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// LOGIKA GRY
+// ═══════════════════════════════════════════════════════════════════
+let currentNote = null;
+let correctCount = 0, wrongCount = 0, streak = 0, answered = false;
+
+function getRandomNote() {
+  return NOTES[Math.floor(Math.random() * NOTES.length)];
+}
+
+function getChoices(correct) {
+  const correctVal = noteKey(correct);
+  const pool = allOptions().filter(n => n !== correctVal);
+  const wrong = pool.sort(() => Math.random() - 0.5).slice(0, 3);
+  return [...wrong, correctVal].sort(() => Math.random() - 0.5);
+}
+
+function nextRound() {
+  answered = false;
+  currentNote = getRandomNote();
+  drawStaff(currentNote);
+
+  const container = document.getElementById('choices');
+  container.innerHTML = '';
+  getChoices(currentNote).forEach(val => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = val;
+    btn.addEventListener('click', () => handleAnswer(val, btn));
+    container.appendChild(btn);
+  });
+
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+}
+
+function handleAnswer(chosen, btn) {
+  if (answered) return;
+  answered = true;
+
+  const allBtns = document.querySelectorAll('.choice-btn');
+  allBtns.forEach(b => b.disabled = true);
+
+  const correctVal = noteKey(currentNote);
+  const fb = document.getElementById('feedback');
+
+  if (chosen === correctVal) {
+    correctCount++; streak++;
+    btn.classList.add('correct');
+    fb.textContent = streak >= 3 ? `Brawo! Seria ${streak}! 🎶` : 'Brawo! Dobra odpowiedź!';
+    fb.className = 'feedback correct';
+  } else {
+    wrongCount++; streak = 0;
+    btn.classList.add('wrong');
+    allBtns.forEach(b => { if (b.textContent === correctVal) b.classList.add('correct'); });
+    fb.textContent = `Nie tym razem. To był dźwięk „${correctVal}".`;
+    fb.className = 'feedback wrong';
+  }
+
+  document.getElementById('correct-count').textContent = correctCount;
+  document.getElementById('wrong-count').textContent = wrongCount;
+  document.getElementById('streak').textContent = streak;
+
+  setTimeout(nextRound, 1400);
+}
+
+nextRound();
+
+// ── Rejestracja Service Worker (PWA offline) ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
